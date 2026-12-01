@@ -14,7 +14,7 @@ from . import bounce, winapi as w
 from .cursor import Rect, map_crossing, monitor_at
 from .horizontal import Engine, Settings
 from .router import HORIZONTAL, SMOOTH, WheelEvent, route_wheel
-from .smooth import FRAME, SmoothScroller, SmoothSettings
+from .smooth import FRAME, NOTCH, SmoothScroller, SmoothSettings
 
 log = logging.getLogger("mouseplus")
 
@@ -48,6 +48,8 @@ class HookSettings:
     bypass: frozenset = frozenset({"alt"})   # keys that make the wheel pass through untouched
     excluded: frozenset = frozenset()        # programs Scroll Inertia stays out of ("xnviewmp.exe")
     skip_fullscreen: bool = True             # every feature stays out of full-screen apps
+    sound: bool = False                      # Scroll Sound: a click for every wheel notch
+    sound_glides: bool = True                # ...and for the notches of a glide
 
 
 class MouseHook(QObject):
@@ -68,6 +70,8 @@ class MouseHook(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._settings = HookSettings()
+        self.on_notch = lambda: None  # Scroll Sound: called (from the hook's threads) to play a click
+        self._notch_part = 0          # wheel movement that hasn't added up to a notch yet (hi-res wheels)
         self._pending_monitors = ()
         self._engine = Engine(self._cached_fullscreen, self.latchedChanged.emit)
         self._proc = w.HOOKPROC(self._callback)  # must stay referenced while hooked
@@ -244,9 +248,12 @@ class MouseHook(QObject):
         if w.held_modifiers() != modifiers or (here != root and not self._carry_to(here, x, y)):
             scroller.stop()
             return gesture
+        gliding = scroller.gliding  # the notches themselves clicked when the wheel sent them
         step = scroller.frame(time.perf_counter())
         if step:
             send(step)
+            if gliding and self._settings.sound and self._settings.sound_glides:
+                self.on_notch()
         return here, modifiers
 
     def _carry_to(self, root, x: int, y: int) -> bool:
@@ -447,6 +454,8 @@ class MouseHook(QObject):
             WheelEvent(delta, self._engine.claims_wheel(), modifiers, settings.smooth is not None, settings.bypass),
             fullscreen=lambda: settings.skip_fullscreen and self._cached_fullscreen(),
             elevated=elevated, excluded=excluded)
+        if settings.sound:
+            self._click(delta)
         if decision.stop and self._smoothing and decision.route != HORIZONTAL:
             self._send(("stop",))  # (a sideways step stops the vertical motion itself, keeping its own)
         if decision.mask:
@@ -465,6 +474,14 @@ class MouseHook(QObject):
             self._send(("smooth", delta, time.perf_counter(), root, modifiers))
             return True
         return False
+
+    def _click(self, delta: int):
+        """Scroll Sound: a click per notch the wheel turned, except in full-screen apps."""
+        self._notch_part += abs(delta)
+        if self._notch_part >= NOTCH:
+            self._notch_part %= NOTCH
+            if not (self._settings.skip_fullscreen and self._cached_fullscreen()):
+                self.on_notch()
 
     def _cached_fullscreen(self) -> bool:
         now = time.monotonic()

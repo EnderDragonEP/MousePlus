@@ -38,6 +38,22 @@ class SmoothSettingsTest(unittest.TestCase):
         self.assertEqual((smooth_settings().inertia, smooth_settings().bounce), (False, True))
 
 
+class SoundSettingsTest(unittest.TestCase):
+    def set(self, **values):
+        for name, value in values.items():
+            item = getattr(cfg, name)
+            self.addCleanup(setattr, item, "value", item.value)
+            item.value = value
+
+    def test_scroll_sound_starts_off_and_is_a_feature_of_its_own(self):
+        self.assertFalse(cfg.soundEnabled.defaultValue)
+        self.assertIn(cfg.soundEnabled, cfg.featureItems())
+        self.set(soundEnabled=True, soundGlides=False)
+        self.assertEqual((hook_settings().sound, hook_settings().sound_glides), (True, False))
+        self.set(soundEnabled=False)
+        self.assertFalse(hook_settings().sound)
+
+
 class ProgramListTest(unittest.TestCase):
     def test_names_are_cleaned_up(self):
         self.assertEqual(program_names([" XnViewMP.exe ", "xnviewmp.exe", "", 42, None, "I_View64.EXE"]),

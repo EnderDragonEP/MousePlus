@@ -1,4 +1,5 @@
-"""Mouse Plus - horizontal scrolling, proportional cursor movement between monitors and scroll inertia.
+"""Mouse Plus - horizontal scrolling, proportional cursor movement between monitors, scroll inertia
+and scroll sound.
 
 Usage: main.py [--tray]   (--tray starts hidden in the notification area)
 """
@@ -18,6 +19,7 @@ from mouseplus.accent import AccentWatcher, windows_accent
 from mouseplus.config import cfg
 from mouseplus.hook import MouseHook
 from mouseplus.osd import Osd
+from mouseplus.sound import ClickPlayer
 from mouseplus.tray import Tray
 from mouseplus.updates import StartupCheck
 from mouseplus.window import SettingsWindow
@@ -99,6 +101,8 @@ class App(QObject):
         self.tray = Tray(self)
         self.osd = Osd()
         self.hook = MouseHook(self)
+        self.clicks = ClickPlayer(cfg.soundKind.value, cfg.soundVolume.value / 100)  # Scroll Sound
+        self.hook.on_notch = self.clicks.click
         self.themeListener = SystemThemeListener(self)
         self.accentWatcher = AccentWatcher(self)
         # Windows writes several accent values in a row; react once they settle.
@@ -123,6 +127,8 @@ class App(QObject):
         self.accentWatcher.changed.connect(self.accentTimer.start)
         for item in cfg.hookItems():
             item.valueChanged.connect(self._apply)
+        for item in (cfg.soundKind, cfg.soundVolume):
+            item.valueChanged.connect(self._onSoundChanged)
         qapp.screenAdded.connect(self._watchScreen)
         qapp.screenRemoved.connect(lambda *_: self.screensTimer.start())
         for screen in qapp.screens():
@@ -147,6 +153,11 @@ class App(QObject):
             self.hook.start(config.hook_settings())  # updates the settings if already running
         else:
             self.hook.stop()
+
+    def _onSoundChanged(self, *_):
+        """A new sound or volume: use it, and play it once so the choice can be heard."""
+        self.clicks.configure(cfg.soundKind.value, cfg.soundVolume.value / 100)
+        self.clicks.click()
 
     def _watchScreen(self, screen, refresh=True):
         for signal in (screen.geometryChanged, screen.logicalDotsPerInchChanged, screen.physicalDotsPerInchChanged):
@@ -203,6 +214,7 @@ class App(QObject):
 
     def _shutdown(self):
         self.hook.stop()
+        self.clicks.close()
         self.accentWatcher.stop()
         self.themeListener.terminate()
         self.tray.hide()

@@ -9,7 +9,7 @@ from qfluentwidgets import (BodyLabel, ComboBoxSettingCard, ExpandLayout, Fluent
 
 from . import APP_NAME, REPO_URL, __version__, config, icons
 from .applist import AppListCard
-from .config import BYPASS_TEXTS, CONTRAST_TEXTS, GLIDE_TEXTS, TRIGGER_TEXTS, cfg
+from .config import BYPASS_TEXTS, CONTRAST_TEXTS, GLIDE_TEXTS, SOUND_TEXTS, TRIGGER_TEXTS, cfg
 from .monitormap import MonitorMap
 from .updates import UpdateChecker, is_newer
 
@@ -69,6 +69,11 @@ class ContrastCard(SliderCard):
 
     def valueText(self, value) -> str:
         return CONTRAST_TEXTS[value]
+
+
+class PercentCard(SliderCard):
+    def valueText(self, value) -> str:
+        return f"{value}%"
 
 
 class AboutCard(PrimaryPushSettingCard):
@@ -255,6 +260,27 @@ class SmoothPage(Page):
         self.setHint("Each notch scrolls as usual, and a fast flick keeps going like a free-spinning wheel.")
 
 
+class SoundPage(Page):
+    def __init__(self, parent=None):
+        super().__init__("soundPage", "Scroll Sound", parent)
+        self.enableCard = SwitchSettingCard(
+            FIF.VOLUME, "Scroll sound", "Turn this feature on or off", cfg.soundEnabled, self.view)
+
+        self.sound = Group("Sound", self.view)
+        self.kindCard = ComboBoxSettingCard(
+            cfg.soundKind, FIF.MUSIC, "Sound", "What a notch sounds like. Pick one to hear it",
+            texts=list(SOUND_TEXTS.values()), parent=self.sound)
+        self.volumeCard = PercentCard(cfg.soundVolume, FIF.MIX_VOLUMES, "Volume",
+                                      "How loud the click is, next to your other sounds", self.sound)
+        self.glidesCard = SwitchSettingCard(
+            FIF.SEND, "Click during glides", "The notches of a Scroll Inertia glide click too",
+            cfg.soundGlides, self.sound)
+        self.sound.addSettingCards([self.kindCard, self.volumeCard, self.glidesCard])
+
+        self.addWidgets(self.enableCard, self.sound)
+        self.setHint("Every notch of the wheel plays a click, like the wheel of a mechanical mouse.")
+
+
 class GeneralPage(Page):
     def __init__(self, parent=None):
         super().__init__("generalPage", "General", parent)
@@ -290,12 +316,14 @@ class SettingsWindow(MSFluentWindow):
         self.horizontalPage = HorizontalPage(self)
         self.cursorPage = CursorPage(self)
         self.smoothPage = SmoothPage(self)
+        self.soundPage = SoundPage(self)
         self.generalPage = GeneralPage(self)
         self.addSubInterface(self.horizontalPage, icons.glyph_icon(), "Horizontal",
                              selectedIcon=icons.glyph_icon(accent=True))
         self.addSubInterface(self.cursorPage, icons.monitors_icon(), "Cursor",
                              selectedIcon=icons.monitors_icon(accent=True))
         self.addSubInterface(self.smoothPage, FIF.SCROLL, "Inertia")
+        self.addSubInterface(self.soundPage, FIF.VOLUME, "Sound")
         self.addSubInterface(self.generalPage, FIF.SETTING, "General", position=NavigationItemPosition.BOTTOM)
 
         self.setMinimumWidth(600)

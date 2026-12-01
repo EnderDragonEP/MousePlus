@@ -20,6 +20,7 @@ TRIGGERS = {
 }
 TRIGGER_TEXTS = {"either": "Back or Forward", "back": "Back", "forward": "Forward"}
 CONTRAST_TEXTS = ("Off", "Low", "Medium", "High")  # the steps of CONTRASTS
+SOUND_TEXTS = {"click": "Click", "tick": "Tick", "thock": "Thock"}  # the sounds of sound.SOUNDS
 GLIDE_TEXTS = {"short": "Short", "medium": "Medium", "long": "Long", "free": "Free spin"}
 BYPASS_TEXTS = {"alt": "Alt", "ctrl": "Ctrl", "shift": "Shift", "win": "Win", "ctrl+alt": "Ctrl + Alt",
                 "ctrl+shift": "Ctrl + Shift", "alt+shift": "Alt + Shift", "none": "None"}
@@ -106,17 +107,24 @@ class Config(QConfig):
     smoothAppNames = ConfigItem("SmoothScroll", "AppNames", {}, ProgramNamesValidator())  # apps added by hand
     smoothBounce = ConfigItem("SmoothScroll", "Bounce", False, BoolValidator())  # experimental
 
+    # Scroll Sound
+    soundEnabled = ConfigItem("ScrollSound", "Enabled", False, BoolValidator())
+    soundKind = OptionsConfigItem("ScrollSound", "Sound", "click", OptionsValidator(list(SOUND_TEXTS)))
+    soundVolume = RangeConfigItem("ScrollSound", "Volume", 50, RangeValidator(0, 100))  # percent
+    soundGlides = ConfigItem("ScrollSound", "DuringGlides", True, BoolValidator())
+
     @classmethod
     def featureItems(cls) -> list:
         """The on/off switch of every feature."""
-        return [cls.horizontalEnabled, cls.cursorEnabled, cls.smoothEnabled]
+        return [cls.horizontalEnabled, cls.cursorEnabled, cls.smoothEnabled, cls.soundEnabled]
 
     @classmethod
     def hookItems(cls) -> list:
         """Every setting the mouse hook depends on."""
         return [*cls.featureItems(), cls.trigger, cls.toggleMode, cls.horizontalReverse, cls.horizontalSpeed,
                 cls.disableInFullscreen, cls.smoothMomentum, cls.smoothGlide, cls.smoothBrake, cls.smoothCarry,
-                cls.smoothFlick, cls.smoothContrast, cls.bypassKey, cls.smoothExcluded, cls.smoothBounce]
+                cls.smoothFlick, cls.smoothContrast, cls.bypassKey, cls.smoothExcluded, cls.smoothBounce,
+                cls.soundGlides]
 
 
 cfg = Config()
@@ -145,6 +153,8 @@ def hook_settings() -> HookSettings:
         bypass=frozenset() if cfg.bypassKey.value == "none" else frozenset(cfg.bypassKey.value.split("+")),
         excluded=frozenset(cfg.smoothExcluded.value),
         skip_fullscreen=cfg.disableInFullscreen.value,
+        sound=cfg.soundEnabled.value,
+        sound_glides=cfg.soundGlides.value,
     )
 
 

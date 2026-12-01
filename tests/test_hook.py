@@ -283,5 +283,83 @@ class TaskbarTest(unittest.TestCase):
         self.assertTrue(self.hook._wheel(-120, 10, 10))  # smoothed
 
 
+
+class SoundTest(unittest.TestCase):
+    """Scroll Sound: when the hook asks for a click."""
+
+    def setUp(self):
+        self.fullscreen = False
+        fake(self, window_at=lambda x, y: 5, GetAncestor=lambda hwnd, flag: 6, root_window_at=lambda x, y: 6,
+             window_class=lambda hwnd: "Chrome_WidgetWin_1", program_name=lambda hwnd: "code.exe",
+             window_is_elevated=lambda hwnd: False, held_modifiers=lambda: NONE, cursor_pos=lambda: (10, 10),
+             foreground_is_fullscreen=lambda: self.fullscreen, send_wheel=lambda delta: None)
+        self.now = 0.0
+        clock = mock.patch("mouseplus.hook.time", **{"perf_counter.side_effect": lambda: self.now,
+                                                     "monotonic.side_effect": lambda: self.now})
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.clicks = 0
+        self.hook = MouseHook()
+        self.hook.on_notch = self.click
+        self.hook._send = self.hook._perform  # run the output thread's part right away
+        self.use()
+
+    def click(self):
+        self.clicks += 1
+
+    def use(self, smooth=None, **settings):
+        self.hook._settings = HookSettings(smooth=smooth, **{"sound": True, **settings})
+        if smooth:
+            self.hook._perform(("settings", smooth))
+
+    def test_a_notch_clicks_whether_or_not_inertia_handles_it(self):
+        self.hook._wheel(-120, 10, 10)
+        self.assertEqual(self.clicks, 1)
+        self.use(smooth=SmoothSettings())
+        self.hook._wheel(120, 10, 10)
+        self.assertEqual(self.clicks, 2)
+
+    def test_no_clicks_with_the_feature_off(self):
+        self.use(sound=False)
+        self.hook._wheel(-120, 10, 10)
+        self.assertEqual(self.clicks, 0)
+
+    def test_no_clicks_in_full_screen_apps(self):
+        self.fullscreen = True
+        self.now = 10.0  # past the cached full-screen check
+        self.hook._wheel(-120, 10, 10)
+        self.assertEqual(self.clicks, 0)
+        self.use(skip_fullscreen=False)
+        self.hook._wheel(-120, 10, 10)
+        self.assertEqual(self.clicks, 1)
+
+    def test_a_high_resolution_wheel_clicks_once_per_notch_of_movement(self):
+        for _ in range(8):
+            self.hook._wheel(-30, 10, 10)
+        self.assertEqual(self.clicks, 2)
+
+    def flick(self):
+        for _ in range(6):
+            self.hook._wheel(-120, 10, 10)
+            self.now += 0.01
+            self.hook._frame()
+        sent = self.clicks
+        while self.hook._scroller.active:
+            self.now += FRAME
+            self.hook._frame()
+        return sent
+
+    def test_the_notches_of_a_glide_click_too(self):
+        self.use(smooth=SmoothSettings())
+        during = self.flick()
+        self.assertEqual(during, 6)
+        self.assertGreater(self.clicks, 6 + 3)
+
+    def test_glides_can_stay_silent(self):
+        self.use(smooth=SmoothSettings(), sound_glides=False)
+        self.flick()
+        self.assertEqual(self.clicks, 6)
+
+
 if __name__ == "__main__":
     unittest.main()

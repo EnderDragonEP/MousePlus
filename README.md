@@ -8,7 +8,7 @@ The settings window follows the Fluent Design System: Mica background, light/dar
 
 ## Features
 
-Each feature has its own tab and on/off switch. Monitor Cursor and Scroll Inertia start off; turn them on in their tabs.
+Each feature has its own tab and on/off switch. Monitor Cursor, Scroll Inertia and Scroll Sound start off; turn them on in their tabs.
 
 ### Horizontal Scroll
 
@@ -33,6 +33,11 @@ Each feature has its own tab and on/off switch. Monitor Cursor and Scroll Inerti
 - 🖼️ **Apps that scroll normally** – Scroll Inertia stays out of the apps on a list: apps where a glide gets in the way, like image viewers that would keep flipping images after a quick flick. XnView, IrfanView, FastStone, ImageGlass and other common viewers are on it already; add more from the Inertia tab.
 - 🧪 **Overscroll bounce** – Experimental and off by default: the window springs back a little at the end of a page (see the limitations).
 
+### Scroll Sound
+
+- 🔊 **A click for every notch** – Each notch of the wheel plays a short click, like the wheel of a mechanical mouse. The notches of a Scroll Inertia glide click too (a setting), so you hear a glide slow down.
+- 🎚️ **Your sound** – Pick Click, Tick or Thock and set the volume. The sounds are made by the app itself and vary a little from click to click.
+
 ### Everywhere
 
 - 🎮 **Game friendly** – Every feature steps aside in full-screen games, videos and F11 browsers.
@@ -48,6 +53,7 @@ Each feature has its own tab and on/off switch. Monitor Cursor and Scroll Inerti
 - **Horizontal Scroll:** apps without horizontal-scroll support won't scroll sideways. If mouse software (for example Logitech Options+) remaps Back/Forward to keystrokes, the app never sees the buttons. In hold mode, Back/Forward fires on button release, a moment later than usual.
 - **Monitor Cursor:** while it's on, Mouse Plus decides every crossing itself, so Windows 11's "Ease cursor movement between displays" no longer applies at shared edges.
 - **Scroll Inertia:** Windows sends the wheel to the window under the cursor, so by default inertia stops when the cursor moves to another window. With "Carry the glide to other apps" on, it scrolls the new window instead, but still stops at apps on the list, the taskbar, full-screen apps and admin windows.
+- **Scroll Sound:** many onboard audio chips switch their output off when nothing plays and pop when it comes back. So while you scroll, and for a minute after, Mouse Plus plays silence to keep the output on; it shows up in the Windows volume mixer meanwhile. On such chips the first notch after a minute of quiet may still pop once.
 - **Overscroll bounce:** Windows can't tell other programs when an app hits the end of a page, so the bounce only works in apps with classic Windows scrollbars (like Notepad++), and never moves maximized windows. A snapped window may lose its snap layout after a bounce.
 - Single-file PyInstaller exes are sometimes flagged by antivirus heuristics. If that happens, build a one-folder version instead by moving `a.binaries`/`a.datas` into a `COLLECT` step in the spec.
 
@@ -92,6 +98,7 @@ mouseplus/router.py      which feature handles a wheel event (pure, unit-tested)
 mouseplus/horizontal.py  Horizontal Scroll: trigger, click replay and toggle decisions (pure, unit-tested)
 mouseplus/cursor.py      Monitor Cursor: proportional mapping between monitors (pure, unit-tested)
 mouseplus/smooth.py      Scroll Inertia: flicks and glides (pure, unit-tested)
+mouseplus/sound.py       Scroll Sound: makes the clicks and plays them (waveOut) on its own thread
 mouseplus/bounce.py      experimental overscroll bounce: edge test and spring (pure, unit-tested)
 mouseplus/winapi.py      ctypes bindings: input injection, monitors, windows, timers, full-screen check
 mouseplus/config.py      settings (qfluentwidgets QConfig) and the Run-key autostart
