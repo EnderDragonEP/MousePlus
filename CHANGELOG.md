@@ -4,6 +4,12 @@
 All notable changes to Mouse Plus (formerly Horizontal Scroll) are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] - 2026-12-01
+
+### Added
+
+- **Scroll Sound**, a new feature with its own tab (off at first): each notch of the wheel plays a short click, like the wheel of a mechanical mouse. The notches of a Scroll Inertia glide click too, unless you turn that off. Choose Click, Tick or Thock and the volume. It stays silent in full-screen apps while "Disable in full-screen apps" is on.
+
 ## [2.0.2] - 2026-11-11
 
 ### Changed
@@ -91,6 +97,7 @@ The first release, as Horizontal Scroll.
 - A Fluent Design settings window with Mica, light/dark mode and your Windows accent color, updated live.
 - An About section with "View source" and "Check for updates".
 
+[2.0.3]: https://github.com/EnderDragonEP/MousePlus/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/EnderDragonEP/MousePlus/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/EnderDragonEP/MousePlus/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/EnderDragonEP/MousePlus/compare/v1.0.2...v2.0.0
