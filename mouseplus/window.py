@@ -226,7 +226,8 @@ class SmoothPage(Page):
         self.momentumCard = MultiplierCard(cfg.smoothMomentum, FIF.ZOOM_IN, "Inertia multiplier",
                                            "How fast a flick keeps going, and so how far", self.inertia)
         self.glideCard = ComboBoxSettingCard(
-            cfg.smoothGlide, FIF.SPEED_OFF, "Glide", "How slowly a flick stops. Free spin coasts like a free wheel",
+            cfg.smoothGlide, FIF.SPEED_OFF, "Glide",
+            "How slowly a flick stops. Free spin coasts, Real wheel spins fast and briefly",
             texts=list(GLIDE_TEXTS.values()), parent=self.inertia)
         self.brakeCard = SwitchSettingCard(
             FIF.PAUSE, "Reverse wheel stops the glide",

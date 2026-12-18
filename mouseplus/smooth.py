@@ -8,10 +8,14 @@ nothing but whole notches. Browsers animate each notch themselves, so it still l
 - Short, Medium and Long glides slow down exponentially, like a touchpad.
 - Free spin coasts like a heavy free-spinning wheel: constant friction plus a little drag, so a
   hard flick keeps going for seconds before it stops.
-A glide starts at a speed set by the flick's pace (boosted for hard flicks in Free spin) and the
-inertia multiplier, which is eased in over a moment so the glide never jerks. Each further notch
-the same way spins it faster. It ends once its notches would come so far apart that they'd read
-as a stutter, the way friction stops a wheel once it's slow.
+- Real wheel spins like the wheel of a mouse that shifts into free spin when flicked, as recorded
+  from one (tools/wheel_recorder.py): many times faster than the flick's notches came, slowed by
+  far more friction, and caught by the ratchet again while it's still quick. Even a hard flick is
+  over in a second and a half.
+A glide starts at a speed set by the flick's pace (boosted for hard flicks in Free spin, geared up
+in Real wheel) and the inertia multiplier, which is eased in over a moment so the glide never
+jerks. Each further notch the same way spins it faster. It ends once its notches would come so far
+apart that they'd read as a stutter, the way friction stops a wheel once it's slow.
 Distances are wheel-delta units (120 = one notch).
 """
 import math
@@ -39,6 +43,16 @@ _SPIN_REF = 3000.0      # a flick at this pace (25 notches a second) spins at ex
 _SPIN_BOOST = (0.75, 2.5)  # slower and faster flicks get this range of square-root boost
 _SPIN_PUSH = 0.25       # a notch during a glide adds its distance, spread over this many seconds, as speed
 _MAX_SPIN = 10.0        # seconds a free spin may run after its last push
+# Real wheel slows down the same way, with what tools/wheel_recorder.py measured on a Logitech
+# Signature M650 (36 spins that ran out by themselves; the fit follows a typical one to 3 notches).
+_WHEEL_FRICTION = 340.0 * NOTCH  # units per second, every second
+_WHEEL_DRAG = 0.76               # per second
+_WHEEL_STOP = 55.0 * NOTCH       # the ratchet catches the wheel once it's this slow (units per second)
+_WHEEL_TOP = 1000.0 * NOTCH      # the fastest it spun, however hard the flick
+# The recording can't say how fast the notches of a ratchet come for the same flick: this is an
+# estimate, from gentle to hard flicks spinning that wheel at 150 to 1000 notches a second and
+# turning a ratchet at 15 to 100. The inertia multiplier scales it.
+_WHEEL_GEAR = 10.0
 
 
 @dataclass(frozen=True)
@@ -46,6 +60,7 @@ class SmoothSettings:
     inertia: bool = True      # a fast flick glides on (off: notches just pass, for the bounce alone)
     glide: float = GLIDES["medium"]
     free_spin: bool = False   # glide like a free-spinning wheel instead (`glide` is then unused)
+    wheel: bool = False       # glide like a real mouse's wheel in free spin instead (`glide` is unused too)
     momentum: float = 1.0     # inertia multiplier: how fast (and so how far) a flick glides
     flick: int = 3            # quick notches (within _FLICK_WINDOW) that make a flick
     contrast: float = 0.0     # how much farther than in proportion a fast flick goes (one of CONTRASTS)
@@ -126,15 +141,15 @@ class SmoothScroller:
     def _glide(self, sign: int, now: float):
         """The flick is over: glide on at a speed set by its pace, easing the multiplier in."""
         speed = sign * self._launch_speed(self._pace())
-        self.glide_base, self.glide_target = speed, speed * self.settings.momentum
-        self.glide_start = self.boost_start = now
-        self.velocity = speed
+        self._set_glide((speed, speed * self.settings.momentum, now, now), now)
         self.notches.clear()  # measured: from now on it holds the notches of a flick during the glide
 
     def _launch_speed(self, pace: float) -> float:
         """The speed a flick at this pace starts its glide at (before the multiplier)."""
         raw = pace
-        if self.settings.free_spin:  # a harder flick spins the wheel disproportionately faster
+        if self.settings.wheel:  # free of the ratchet, the wheel turns far faster than the notches came
+            pace *= _WHEEL_GEAR
+        elif self.settings.free_spin:  # a harder flick spins the wheel disproportionately faster
             low, high = _SPIN_BOOST
             pace *= min(max(math.sqrt(pace / _SPIN_REF), low), high)
         else:
@@ -188,8 +203,17 @@ class SmoothScroller:
         return self.glide_base, self.glide_target, self.glide_start, self.boost_start
 
     def _set_glide(self, state: tuple, now: float):
-        self.glide_base, self.glide_target, self.glide_start, self.boost_start = state
+        base, target, self.glide_start, self.boost_start = state
+        if self.settings.wheel:  # no flick, multiplier or push spins the real wheel faster than this
+            base, target = (max(-_WHEEL_TOP, min(speed, _WHEEL_TOP)) for speed in (base, target))
+        self.glide_base, self.glide_target = base, target
         self.velocity = self._glide_speed(now) or self.velocity
+
+    def _wheel(self):
+        """The (friction, drag) a wheel-like glide slows down by; None for the exponential glides."""
+        if self.settings.wheel:
+            return _WHEEL_FRICTION, _WHEEL_DRAG
+        return (_SPIN_FRICTION, _SPIN_DRAG) if self.settings.free_spin else None
 
     def _glide_speed(self, now: float) -> float:
         """The glide's speed at `now`: the multiplier eased in over _RAMP, slowing down."""
@@ -197,9 +221,11 @@ class SmoothScroller:
         ramp = ramp * ramp * (3 - 2 * ramp)  # smoothstep: no sudden change of speed
         level = self.glide_base + (self.glide_target - self.glide_base) * ramp
         elapsed = now - self.glide_start
-        if self.settings.free_spin:
-            terminal = _SPIN_FRICTION / _SPIN_DRAG
-            spin = (abs(level) + terminal) * math.exp(-_SPIN_DRAG * elapsed) - terminal
+        wheel = self._wheel()
+        if wheel:
+            friction, drag = wheel
+            terminal = friction / drag
+            spin = (abs(level) + terminal) * math.exp(-drag * elapsed) - terminal
             return math.copysign(max(spin, 0.0), level)
         return level * math.exp(-elapsed / self.settings.glide)
 
@@ -207,8 +233,9 @@ class SmoothScroller:
         before = self._glide_speed(max(now - dt, self.glide_start))
         self.velocity = self._glide_speed(now)
         step = (before + self.velocity) / 2 * dt  # frames are short: the average speed is exact enough
-        limit = _MAX_SPIN if self.settings.free_spin else _MAX_GLIDE
-        if abs(self.velocity) < NOTCH / _NOTCH_GAP or now - self.glide_start > limit:
+        limit = _MAX_SPIN if self.settings.free_spin and not self.settings.wheel else _MAX_GLIDE
+        slowest = _WHEEL_STOP if self.settings.wheel else NOTCH / _NOTCH_GAP
+        if abs(self.velocity) < slowest or now - self.glide_start > limit:
             self.velocity = 0.0  # notches would now come so far apart that they'd read as a stutter
         return step
 

@@ -28,6 +28,7 @@ Each feature has its own tab and on/off switch. Monitor Cursor, Scroll Inertia a
 
 - 🛝 **Inertia** – A fast flick keeps scrolling and slows down gradually, while a single notch scrolls one notch at once, as usual. The glide sends whole notches, as a real wheel does, so apps handle it like normal scrolling. Set how many quick notches make a flick (2–6), how much farther a hard flick glides than a gentle one (flick contrast), how strongly it glides (0.5×–3.0×) and how slowly it stops. A click, Back/Forward or the bypass key stop it at once. Turning the wheel back stops it too, and by default that notch only stops the glide instead of scrolling back (a setting). Optionally, a glide carries on in the next app when the cursor moves there.
 - 🌀 **Free spin** – A glide option that coasts like a free-spinning wheel: a hard flick keeps going for seconds and hundreds of lines, and each further notch the same way spins it faster.
+- 🎡 **Real wheel** – A glide option measured on a real mouse wheel in free spin: it spins many times faster than the flick's notches came and real friction slows it, so even a hard flick is over in a second and a half, hundreds of notches later.
 - ↔️ **Sideways too** – With Back/Forward + wheel, a flick glides on sideways as well.
 - ⌨️ **Bypass key** – Hold Alt (or the key you pick) to scroll without inertia and to use your apps' own Alt + wheel shortcuts. Ctrl + wheel (zoom) always passes through untouched.
 - 🖼️ **Apps that scroll normally** – Scroll Inertia stays out of the apps on a list: apps where a glide gets in the way, like image viewers that would keep flipping images after a quick flick. XnView, IrfanView, FastStone, ImageGlass and other common viewers are on it already; add more from the Inertia tab.
@@ -111,6 +112,7 @@ mouseplus/tray.py        tray icon and menu
 mouseplus/osd.py         toggle-mode on/off pill
 mouseplus/icons.py       icons drawn in code + .ico writer for the build
 tools/banner.py          draws the README banner (.asset/banner.png) from the app icon
+tools/wheel_recorder.py  records what a wheel really sends and fits how it slows down (the Real wheel glide)
 ```
 
 ## Disclaimer

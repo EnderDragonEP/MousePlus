@@ -21,7 +21,7 @@ TRIGGERS = {
 TRIGGER_TEXTS = {"either": "Back or Forward", "back": "Back", "forward": "Forward"}
 CONTRAST_TEXTS = ("Off", "Low", "Medium", "High")  # the steps of CONTRASTS
 SOUND_TEXTS = {"click": "Click", "tick": "Tick", "thock": "Thock"}  # the sounds of sound.SOUNDS
-GLIDE_TEXTS = {"short": "Short", "medium": "Medium", "long": "Long", "free": "Free spin"}
+GLIDE_TEXTS = {"short": "Short", "medium": "Medium", "long": "Long", "free": "Free spin", "wheel": "Real wheel"}
 BYPASS_TEXTS = {"alt": "Alt", "ctrl": "Ctrl", "shift": "Shift", "win": "Win", "ctrl+alt": "Ctrl + Alt",
                 "ctrl+shift": "Ctrl + Shift", "alt+shift": "Alt + Shift", "none": "None"}
 # Scroll Inertia stays out of these programs at first. Image viewers flip one image per notch, so
@@ -166,6 +166,7 @@ def smooth_settings():
         inertia=cfg.smoothEnabled.value,
         glide=GLIDES.get(cfg.smoothGlide.value, GLIDES["long"]),
         free_spin=cfg.smoothGlide.value == "free",
+        wheel=cfg.smoothGlide.value == "wheel",
         momentum=cfg.smoothMomentum.value / 10,
         flick=cfg.smoothFlick.value,
         contrast=CONTRASTS[cfg.smoothContrast.value],

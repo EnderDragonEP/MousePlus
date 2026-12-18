@@ -4,6 +4,13 @@
 All notable changes to Mouse Plus (formerly Horizontal Scroll) are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Real wheel**, a new Glide option on the Inertia tab: the glide of a real mouse wheel in free spin, as recorded from a Logitech Signature M650. It spins many times faster than the flick's notches came, and friction stops it soon: a gentle flick runs about 40 notches in a third of a second, the hardest about 600 in a second and a half. The Inertia multiplier scales it.
+- `tools/wheel_recorder.py` records what your own wheel sends and fits how it slows down.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added

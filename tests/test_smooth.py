@@ -33,6 +33,7 @@ def notches_scrolled(settings, notches, gap):
 
 HARD, GENTLE = (8, 0.02), (3, 0.05)  # notches and seconds between them
 FREE = SmoothSettings(free_spin=True)
+WHEEL = SmoothSettings(wheel=True)
 LONG = SmoothSettings(glide=GLIDES["long"])
 
 
@@ -96,7 +97,8 @@ class InertiaTest(unittest.TestCase):
 
     def test_it_ends_without_stuttering(self):
         """Slow, far-apart notches at the end of a glide read as a stutter: it ends before that."""
-        for name, settings in (("medium", SmoothSettings()), ("long", LONG), ("free spin", FREE)):
+        for name, settings in (("medium", SmoothSettings()), ("long", LONG), ("free spin", FREE),
+                               ("real wheel", WHEEL)):
             with self.subTest(name):
                 times = run(settings, *HARD)[1]
                 self.assertLessEqual(max(b - a for a, b in zip(times, times[1:])), 0.13)
@@ -192,13 +194,14 @@ class RepeatedFlickTest(unittest.TestCase):
         return sent, speeds
 
     def test_each_flick_scrolls_about_as_fast_as_the_first(self):
-        for name, settings in (("medium", SmoothSettings()), ("long", LONG), ("free spin", FREE)):
+        for name, settings in (("medium", SmoothSettings()), ("long", LONG), ("free spin", FREE),
+                               ("real wheel", WHEEL)):
             with self.subTest(name):
                 sent, _ = self.flicks(settings)
                 self.assertTrue(all(x >= sent[0] - 120 for x in sent[1:]), sent)
 
     def test_each_flick_glides_at_least_as_fast_as_the_first(self):
-        for name, settings in (("medium", SmoothSettings()), ("long", LONG)):
+        for name, settings in (("medium", SmoothSettings()), ("long", LONG), ("real wheel", WHEEL)):
             with self.subTest(name):
                 _, speeds = self.flicks(settings)
                 self.assertTrue(all(x >= 0.9 * speeds[0] for x in speeds[1:]), speeds)
@@ -255,6 +258,65 @@ class FreeSpinTest(unittest.TestCase):
     def test_the_multiplier_scales_it(self):
         self.assertGreater(notches_scrolled(SmoothSettings(free_spin=True, momentum=2.0), *HARD),
                            1.5 * notches_scrolled(FREE, *HARD))
+
+
+class RealWheelTest(unittest.TestCase):
+    """Real wheel: the free spin recorded from a mouse's wheel (tools/wheel_recorder.py)."""
+
+    FASTEST = (6, FRAME)  # 120 notches a second: spins the wheel as fast as it goes
+
+    def spin(self, settings, notches, gap):
+        """The notches of the glide alone, and how long it took."""
+        steps, times, glided, _ = run(settings, notches, gap)
+        return abs(sum(steps[notches:])) / 120, times[-1] - times[notches - 1] if glided else 0.0
+
+    def test_the_hardest_flick_spins_as_the_recording_does(self):
+        # From 1000 notches a second the recorded wheel ran some 600 notches in 1.4 seconds.
+        notches, seconds = self.spin(WHEEL, *self.FASTEST)
+        self.assertAlmostEqual(notches, 600, delta=40)
+        self.assertAlmostEqual(seconds, 1.4, delta=0.1)
+
+    def test_a_gentle_flick_spins_briefly(self):
+        # Its gentlest spins, from about 200 notches a second: some 40 notches in a third of a second.
+        notches, seconds = self.spin(WHEEL, *GENTLE)
+        self.assertAlmostEqual(notches, 40, delta=10)
+        self.assertLess(seconds, 0.45)
+
+    def test_much_faster_and_much_shorter_than_free_spin(self):
+        wheel, wheel_seconds = self.spin(WHEEL, *HARD)
+        free, free_seconds = self.spin(FREE, *HARD)
+        self.assertGreater(wheel, free)
+        self.assertLess(wheel_seconds, free_seconds / 4)
+
+    def test_slows_down_steadily_and_stops_while_still_quick(self):
+        s, t = gliding(WHEEL)
+        speeds = []
+        while s.gliding:
+            t += FRAME
+            s.frame(t)
+            speeds.append(abs(s.velocity))
+        self.assertEqual(speeds, sorted(speeds, reverse=True))
+        self.assertGreater(speeds[-2], 50 * 120)  # the ratchet catches it at 55 notches a second
+        times = run(WHEEL, *HARD)[1]
+        self.assertLess(times[-1] - times[-2], 0.03)
+
+    def test_nothing_spins_it_faster_than_the_wheel_went(self):
+        top = 1000 / 120 + 1  # notches a frame at 1000 a second, and the part carried over
+        for name, settings in (("3.0x", SmoothSettings(wheel=True, momentum=3.0)),
+                               ("high contrast", SmoothSettings(wheel=True, contrast=CONTRASTS[-1]))):
+            with self.subTest(name):
+                steps = run(settings, *self.FASTEST)[0]
+                self.assertLessEqual(max(abs(step) for step in steps[6:]) / 120, top)
+                self.assertLess(self.spin(settings, *self.FASTEST)[0], 650)
+        s, t = gliding(SmoothSettings(wheel=True, momentum=3.0))
+        for _ in range(20):  # nor does scrolling on during the spin
+            s.add(-120, t)
+        self.assertLessEqual(abs(s.velocity), 1000 * 120)
+
+    def test_the_multiplier_scales_it(self):
+        normal = self.spin(WHEEL, *GENTLE)[0]
+        self.assertGreater(self.spin(SmoothSettings(wheel=True, momentum=2.0), *GENTLE)[0], 2 * normal)
+        self.assertLess(self.spin(SmoothSettings(wheel=True, momentum=0.5), *GENTLE)[0], normal / 2)
 
 
 class FlickThresholdTest(unittest.TestCase):

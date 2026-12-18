@@ -19,6 +19,12 @@ class SmoothSettingsTest(unittest.TestCase):
         self.set(smoothGlide="long")
         self.assertEqual((smooth_settings().free_spin, smooth_settings().glide), (False, GLIDES["long"]))
 
+    def test_real_wheel_is_a_glide_of_its_own(self):
+        self.set(smoothEnabled=True, smoothGlide="wheel")
+        self.assertEqual((smooth_settings().wheel, smooth_settings().free_spin), (True, False))
+        self.set(smoothGlide="free")
+        self.assertEqual((smooth_settings().wheel, smooth_settings().free_spin), (False, True))
+
     def test_flick_contrast_steps(self):
         self.set(smoothEnabled=True, smoothContrast=0)
         self.assertEqual(smooth_settings().contrast, 0.0)
