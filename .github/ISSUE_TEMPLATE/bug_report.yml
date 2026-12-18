@@ -1,0 +1,103 @@
+name: Bug report
+description: Report a bug or an issue.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # Mouse Plus bug report
+
+        Before creating a new bug report, please keep the following in mind:
+
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/EnderDragonEP/MousePlus/issues?q=is%3Aissue+label%3Abug).
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: |
+        - Describe your bug in detail
+        - Add images and videos if possible
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "How can the bug be triggered? Leave it as \"Unknown\" if you are not sure."
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+  - type: input
+    id: app_version
+    attributes:
+      label: App version
+      description: e.g. v2.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows version
+      description: Settings → System → About, e.g. Windows 11 24H2 (build 26100).
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Feature
+      options:
+        - Horizontal Scroll
+        - Monitor Cursor
+        - Scroll Inertia
+        - Scroll Sound
+        - Settings window / tray
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: mouse
+    attributes:
+      label: Mouse model
+      description: e.g. Logitech MX Master 3S
+  - type: textarea
+    id: monitors
+    attributes:
+      label: Monitor layout
+      description: "For Monitor Cursor bugs: how many monitors, their resolutions and scaling, and how they are arranged."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error logs
+      description: Errors are logged to `%APPDATA%\MousePlus\error.log`. Paste the relevant part.
+      render: shell
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution
+      description: If applicable, add a possible solution to the bug.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add additional context here.
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Acknowledgements
+      description: Your bug report will be closed if you don't follow the checklist below.
+      options:
+        - label: I have checked all open and closed bug reports and this is not a duplicate.
+          required: true
+        - label: I have chosen an appropriate title.
+          required: true
+        - label: All requested information has been provided properly.
+          required: true
