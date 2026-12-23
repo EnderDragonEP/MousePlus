@@ -4,7 +4,7 @@
 All notable changes to Mouse Plus (formerly Horizontal Scroll) are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-23
 
 ### Added
 
@@ -104,6 +104,7 @@ The first release, as Horizontal Scroll.
 - A Fluent Design settings window with Mica, light/dark mode and your Windows accent color, updated live.
 - An About section with "View source" and "Check for updates".
 
+[2.2.0]: https://github.com/EnderDragonEP/MousePlus/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/EnderDragonEP/MousePlus/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/EnderDragonEP/MousePlus/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/EnderDragonEP/MousePlus/compare/v2.0.0...v2.0.1
